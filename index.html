@@ -1,4 +1,4 @@
-<!doctype html>
+>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -98,13 +98,4 @@ async function refresh(){
   const key=sym+"|"+tf+"|"+a.s.openTime;
   if(a.d&&key!==lastKey){save(a,sym,tf);if("Notification"in window&&Notification.permission==="granted")new Notification("Breakout Grid "+(a.d>0?"شراء":"بيع"),{body:`${sym} · دخول ${a.entry} · SL ${a.sl} · TP1 ${a.tp1}`});if(navigator.vibrate)navigator.vibrate([150,70,150])}
   lastKey=key;
- }catch(e){$("status").textContent="فشل الاتصال";$("status").style.color="var(--r)";$("signal").textContent=e.message;$("signal").className="signalword wait";throw e}
-}
-$("refresh").onclick=()=>refresh().catch(()=>{});
-$("start").onclick=()=>{running=true;refresh().catch(()=>{});clearInterval(timer);timer=setInterval(()=>{if(running)refresh().catch(()=>{})},60000)};
-$("stop").onclick=()=>{running=false;clearInterval(timer);timer=null;$("status").textContent="متوقف"};
-$("notify").onclick=async()=>{if(!("Notification"in window)){alert("الإشعارات غير مدعومة");return}let q=await Notification.requestPermission();alert(q==="granted"?"تم السماح بالإشعارات":"لم يسمح بالإشعارات")};
-$("clear").onclick=()=>{localStorage.removeItem("bgm2");history()};
-["balance","risk","tickValue","tickSize","minLot","lotStep","maxLot"].forEach(id=>$(id).addEventListener("input",calcLot));
-history();
-</script></body></html>
+ }catch(e){$("status").textContent="فشل الاتصال";$("").style.color="var(--r)";$("signal").textContent=e.message;$
