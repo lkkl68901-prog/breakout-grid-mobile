@@ -71,7 +71,10 @@ function analyze(bars,p,t1,t4){
  if(Number(s.close)<lo&&R<p.rs&&volumeOK&&down)d=-1;
  return {s,hi,lo,R,A,vol,vavg,d,entry:Number(s.close),sl:d?Number(s.close)+(d>0?-1:1)*p.sl*A:null,tp1:d?Number(s.close)+d*p.t1*A:null,tp2:d?Number(s.close)+d*p.t2*A:null,t1,t4};
 }
-function fmt(x,d){return Number.isFinite(Number(x))?Number(x).toFixed(d):"—"}
+function fmt(x,d){
+if(x===null||x===undefined||x===""||!Number.isFinite(Number(x)))return "—";
+return Number(x).toFixed(d);
+ }
 function render(a){
  const dg=digits($("symbol").value.toUpperCase());last=a;
  $("h1").textContent=a.t1;$("h4").textContent=a.t4;$("rsi").textContent=fmt(a.R,2);$("atr").textContent=fmt(a.A,dg);
