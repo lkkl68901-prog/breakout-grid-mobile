@@ -1,8 +1,4 @@
-سأجلب النسخة النهائية كاملة لأضعها لك في كتلة واحدة.
 
-هذا الملف كاملاً في كتلة واحدة، انسخه كما هو واحفظه بامتداد `.html`:
-
-```html
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -183,4 +179,6 @@ function analyze(raw,p,t1,t4){
  const buyPrice=breakoutBuy||momentumBuy,sellPrice=breakoutSell||momentumSell;
  const buyScore=(alignedBuy?2:0)+(emaBuy?1:0)+(rsiBuy?1:0)+(buyPrice?1:0)+(volPoint?1:0)+(breakoutBuy&&momentumBuy?1:0)+(strong&&diBuy?1:0);
  const sellScore=(alignedSell?2:0)+(emaSell?1:0)+(rsiSell?1:0)+(sellPrice?1:0)+(volPoint?1:0)+(breakoutSell&&momentumSell?1:0)+(strong&&diSell?1:0);
- let d=0,type="لا توجد
+ let d=0,type="لا توجد إشارة";
+ if(gate&&diBuy&&alignedBuy&&emaBuy&&rsiBuy&&buyPrice&&buyScore>=p.score&&buyScore>sellScore){
+  d=1;type=breakoutBuy?"شراء
