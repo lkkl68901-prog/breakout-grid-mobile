@@ -1,8 +1,13 @@
+سأجلب النسخة النهائية كاملة لأضعها لك في كتلة واحدة.
+
+هذا الملف كاملاً في كتلة واحدة، انسخه كما هو واحفظه بامتداد `.html`:
+
+```html
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827"><title>Breakout Grid Analyzer 1.0 - Missed Signal Recovery</title>
+<meta name="theme-color" content="#101827"><title>Breakout Grid Analyzer 1.1 - Quality Filter</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--p:#121d2e;--p2:#0c1727;--line:#26364c;--txt:#edf3fb;--muted:#9aabc0;--g:#22c55e;--r:#f87171;--a:#fbbf24;--b:#60a5fa}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101a2b,var(--bg) 35%);color:var(--txt);font-family:system-ui,Tahoma,sans-serif}
@@ -23,7 +28,7 @@ input,select{width:100%;background:var(--p2);border:1px solid var(--line);color:
 .toast{position:fixed;top:8px;left:8px;right:8px;z-index:9;background:#167c4a;color:#fff;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;display:none}.footer{text-align:center;font-size:11px;color:#77889e;padding:15px}@media(min-width:600px){.metrics,.levels{grid-template-columns:repeat(4,1fr)}}
 </style></head>
 <body><div class="toast" id="toast"></div><main>
-<div class="top"><div><div class="brand">Breakout Grid Analyzer</div><div class="sub">الإصدار 1.0 · إشعارات الفرص الحالية والفائتة</div></div><div class="pill" id="status">لم يبدأ</div></div>
+<div class="top"><div><div class="brand">Breakout Grid Analyzer</div><div class="sub">الإصدار 1.1 · إشعارات الفرص الحالية والفائتة</div></div><div class="pill" id="status">لم يبدأ</div></div>
 <section class="panel"><h2>السوق</h2><div class="grid">
 <div class="field"><label>رمز السوق</label><select id="symbol">
 <option value="XAUUSD" selected>الذهب XAUUSD</option><option value="EURUSD">EURUSD</option><option value="GBPUSD">GBPUSD</option><option value="USDJPY">USDJPY</option><option value="USDCHF">USDCHF</option><option value="USDCAD">USDCAD</option><option value="AUDUSD">AUDUSD</option><option value="NZDUSD">NZDUSD</option>
@@ -44,7 +49,7 @@ input,select{width:100%;background:var(--p2);border:1px solid var(--line);color:
 <section class="panel"><h2>مستويات الصفقة</h2><div class="levels">
 <div class="level"><small>الدخول التقديري</small><strong id="entry">—</strong></div><div class="level"><small>وقف الخسارة</small><strong id="sl">—</strong></div>
 <div class="level"><small>الهدف الأول TP1</small><strong id="tp1">—</strong></div><div class="level"><small>الهدف الثاني TP2</small><strong id="tp2">—</strong></div></div>
-<div class="warning">المستويات تقديرية من الشمعة المغلقة وليست أسعار تنفيذ حية. قارن السعر يدوياً مع MT5؛ قد تختلف الأسعار بين مزودي بيانات السوق خارج البورصة. لا توجد صفقة مضمونة.</div></section>
+<div class="warning">إدارة الصفقة: عند TP1 أغلق نصف الصفقة وانقل الوقف إلى سعر الدخول، واترك النصف الآخر لـ TP2. المستويات تقديرية من الشمعة المغلقة وليست أسعار تنفيذ حية. قارن السعر يدوياً مع MT5؛ قد تختلف الأسعار بين مزودي بيانات السوق خارج البورصة. لا توجد صفقة مضمونة.</div></section>
 <section class="panel"><h2>إعدادات الاستراتيجية</h2><div class="grid">
 <div class="field"><label>شموع الاختراق</label><input id="breakBars" type="number" value="20" min="5"></div>
 <div class="field"><label>فترة RSI</label><input id="rsiPeriod" type="number" value="14" min="2"></div>
@@ -52,18 +57,18 @@ input,select{width:100%;background:var(--p2);border:1px solid var(--line);color:
 <div class="field"><label>حد RSI للبيع</label><input id="rsiSell" type="number" value="48"></div>
 <div class="field"><label>فترة ATR</label><input id="atrPeriod" type="number" value="14" min="2"></div>
 <div class="field"><label>متوسط الحجم</label><input id="volPeriod" type="number" value="20" min="2"></div>
-<div class="field"><label>وقف × ATR</label><input id="slAtr" type="number" value="1.5" step=".1"></div>
-<div class="field"><label>هدف 1 × ATR</label><input id="tp1Atr" type="number" value="1.5" step=".1"></div>
-<div class="field"><label>هدف 2 × ATR</label><input id="tp2Atr" type="number" value="3" step=".1"></div>
-<div class="field"><label>أقل نقاط لإشارة</label><select id="minScore"><option value="5" selected>5 من 7 (متوازن)</option><option value="6">6 من 7 (أكثر تحفظاً)</option></select></div>
-<div class="field"><label>فلتر الحجم</label><select id="useVolume"><option value="no" selected>لا تشترط الحجم</option><option value="yes">أضف نقطة للحجم</option><option value="req">الحجم إلزامي</option></select></div>
+<div class="field"><label>أدنى وقف × ATR</label><input id="slMin" type="number" value="1.2" step=".1"></div><div class="field"><label>أقصى وقف × ATR</label><input id="slMax" type="number" value="2" step=".1"></div>
+<div class="field"><label>هدف 1 (× المخاطرة)</label><input id="tp1Atr" type="number" value="1" step=".1"></div>
+<div class="field"><label>هدف 2 (× المخاطرة)</label><input id="tp2Atr" type="number" value="2" step=".1"></div><div class="field"><label>أدنى ADX (قوة الاتجاه)</label><input id="adxMin" type="number" value="20"></div><div class="field"><label>أقصى بعد عن EMA21 (×ATR)</label><input id="extMax" type="number" value="1.6" step=".1"></div><div class="field"><label>أقصى حجم شمعة (×ATR)</label><input id="rangeMax" type="number" value="2.2" step=".1"></div><div class="field"><label>جلسة التداول (UTC)</label><select id="session"><option value="ln" selected>لندن + نيويورك (07-20)</option><option value="ov">التداخل (12-17)</option><option value="all">كل الأوقات</option></select></div>
+<div class="field"><label>أقل نقاط لإشارة</label><select id="minScore"><option value="5">5 من 8 (متساهل)</option><option value="6" selected>6 من 8 (متوازن)</option><option value="7">7 من 8 (صارم)</option></select></div>
+<div class="field"><label>فلتر الحجم</label><select id="useVolume"><option value="no">لا تشترط الحجم</option><option value="yes" selected>أضف نقطة للحجم</option><option value="req">الحجم إلزامي</option></select></div>
 <div class="field"><label>تفعيل الاختراق</label><select id="useBreakout"><option value="yes" selected>نعم</option><option value="no">لا</option></select></div>
 <div class="field"><label>تفعيل الزخم</label><select id="useMomentum"><option value="yes" selected>نعم</option><option value="no">لا</option></select></div>
-</div><p class="note">شروط الدخول: توافق اتجاه H1 وH4 إلزامي، وتوافق EMA9/21، وRSI، مع اختراق مؤكد أو شمعة زخم قوية. الحجم نقطة تأكيد اختيارية. لا تصدر إشارة إذا غاب محفز السعر حتى لو ارتفعت النقاط. هذه إعدادات اختبار وليست ضماناً لجودة الصفقة.</p></section>
+</div><p class="note">شروط الدخول: توافق اتجاه H1 وH4 (EMA20/50 والسعر فوق/تحت EMA50)، وتوافق EMA9/21، وRSI، وADX كافٍ (يمنع السوق العرضي)، وجلسة مسموحة، مع اختراق نظيف (إغلاق قوي بلا ذيل رفض، وأول شمعة بعد الاختراق فقط) أو شمعة زخم قوية. لا دخول إذا كانت الشمعة كبيرة جداً أو السعر بعيداً عن EMA21. الوقف خلف الشمعة المحفزة ضمن حدود ATR، والأهداف بمضاعفات المخاطرة. الحجم نقطة تأكيد اختيارية. لا تصدر إشارة إذا غاب محفز السعر حتى لو ارتفعت النقاط. هذه إعدادات اختبار وليست ضماناً لجودة الصفقة.</p></section>
 
 <section class="panel"><h2>سجل الإشارات</h2><div id="history" class="history"><div class="note">لا يوجد سجل.</div></div><button id="clear" style="width:100%;margin-top:10px">مسح السجل</button></section>
 <section class="panel"><h2>ملاحظات</h2><p class="note">هذا التطبيق للتحليل فقط ولا ينفذ صفقات. التنبيهات تعمل أثناء تشغيل الصفحة فقط. عند عودة الإنترنت، يحاول التطبيق مراجعة الشموع الجديدة منذ آخر تحديث وإرسال الفرص التي فاتت مع تاريخها ووقتها بوضوح، دون تقديمها كصفقات جديدة. يعتمد الاسترجاع على التاريخ الذي يعيده مزود البيانات (حتى 300 شمعة في الطلب الحالي)، لذلك قد لا يغطي الانقطاعات الطويلة جداً. إذا أُغلقت الصفحة فلن تعمل في الخلفية، لكن تتم محاولة الاسترجاع عند فتحها مجدداً. لا يوجد فلتر أخبار في هذه النسخة. لا تعتمد على الإشارات وحدها.</p></section>
-<div class="footer">Breakout Grid Analyzer · 1.0 · Missed Signal Recovery</div></main>
+<div class="footer">Breakout Grid Analyzer · 1.1 · Quality Filter</div></main>
 <script>
 const $=id=>document.getElementById(id);let timer=null,running=false,last=null,lastKey="";
 const API="https://biquote.io/api";
@@ -117,7 +122,7 @@ function updateArchiveDisplay(symbol,tf,nEntry,nH1,nH4){
 }
 function digits(s){return /JPY/.test(s)?3:/XAU|XAG|BTC|ETH/.test(s)?2:5}
 function num(id,d){const x=Number($(id).value);return Number.isFinite(x)?x:d}
-function settings(){return{bb:Math.max(5,Math.floor(num("breakBars",20))),rp:Math.max(2,Math.floor(num("rsiPeriod",14))),rb:num("rsiBuy",50),rs:num("rsiSell",50),ap:Math.max(2,Math.floor(num("atrPeriod",14))),vp:Math.max(2,Math.floor(num("volPeriod",20))),sl:num("slAtr",1.5),t1:num("tp1Atr",1.5),t2:num("tp2Atr",2.5),score:Number($("minScore").value)}}
+function settings(){return{bb:Math.max(5,Math.floor(num("breakBars",20))),rp:Math.max(2,Math.floor(num("rsiPeriod",14))),rb:num("rsiBuy",52),rs:num("rsiSell",48),ap:Math.max(2,Math.floor(num("atrPeriod",14))),vp:Math.max(2,Math.floor(num("volPeriod",20))),smin:num("slMin",1.2),smax:num("slMax",2),t1:num("tp1Atr",1),t2:num("tp2Atr",2),adx:num("adxMin",20),ext:num("extMax",1.6),rng:num("rangeMax",2.2),sess:$("session").value,score:Number($("minScore").value)}}
 async function fetchBars(symbol,tf){
  const u=API+"/"+encodeURIComponent(symbol)+"/ohlc?interval="+encodeURIComponent(tf)+"&limit=300";
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),18000);
@@ -147,7 +152,8 @@ function closedBars(raw){
 }
 function isFresh(t,tf){if(!tzOK(t))return true;const m=tfMillis(tf);return Date.now()-(new Date(t).getTime()+m)<=2*m+60000}
 function ema(a,p){if(a.length<p)return NaN;let e=a.slice(0,p).reduce((x,y)=>x+y,0)/p,k=2/(p+1);for(let i=p;i<a.length;i++)e=a[i]*k+e*(1-k);return e}
-function trend(raw){const b=closedBars(raw),c=b.map(x=>Number(x.close));if(c.length<55)return"غير كاف";let x=ema(c,20),y=ema(c,50);return x>y?"صاعد":x<y?"هابط":"محايد"}
+function trend(raw){const b=closedBars(raw),c=b.map(x=>Number(x.close));if(c.length<55)return"غير كاف";let x=ema(c,20),y=ema(c,50),l=c[c.length-1];return x>y&&l>y?"صاعد":x<y&&l<y?"هابط":"محايد"}
+function adx(b,p){if(b.length<p*2+2)return{adx:NaN,pdi:NaN,mdi:NaN};let tr=0,pd=0,md=0,dx=[],pdi=0,mdi=0;for(let i=1;i<b.length;i++){const x=b[i],y=b[i-1],up=+x.high-(+y.high),dn=(+y.low)-(+x.low),t=Math.max(+x.high-(+x.low),Math.abs(+x.high-(+y.close)),Math.abs(+x.low-(+y.close))),P=up>dn&&up>0?up:0,M=dn>up&&dn>0?dn:0;if(i<=p){tr+=t;pd+=P;md+=M}else{tr=tr-tr/p+t;pd=pd-pd/p+P;md=md-md/p+M}if(i>=p){pdi=tr?100*pd/tr:0;mdi=tr?100*md/tr:0;const s=pdi+mdi;dx.push(s?100*Math.abs(pdi-mdi)/s:0)}}if(dx.length<p)return{adx:NaN,pdi,mdi};let a=dx.slice(0,p).reduce((u,v)=>u+v,0)/p;for(let i=p;i<dx.length;i++)a=(a*(p-1)+dx[i])/p;return{adx:a,pdi,mdi}}
 function rsi(b,p){if(b.length<p+2)return NaN;let g=0,l=0;for(let i=1;i<=p;i++){let d=+b[i].close-(+b[i-1].close);g+=Math.max(d,0);l+=Math.max(-d,0)}g/=p;l/=p;for(let i=p+1;i<b.length;i++){let d=+b[i].close-(+b[i-1].close);g=(g*(p-1)+Math.max(d,0))/p;l=(l*(p-1)+Math.max(-d,0))/p}return l===0?100:100-100/(1+g/l)}
 function atr(b,p){if(b.length<p+1)return NaN;let tr=[];for(let i=1;i<b.length;i++){let x=b[i],y=b[i-1];tr.push(Math.max(+x.high-(+x.low),Math.abs(+x.high-(+y.close)),Math.abs(+x.low-(+y.close))))}let a=tr.slice(0,p).reduce((x,y)=>x+y,0)/p;for(let i=p;i<tr.length;i++)a=(a*(p-1)+tr[i])/p;return a}
 function analyze(raw,p,t1,t4){
@@ -161,186 +167,20 @@ function analyze(raw,p,t1,t4){
  const bull=close>open&&range>0&&body/range>=.55&&close>=low+range*.75&&validATR&&body>=A*.45;
  const bear=close<open&&range>0&&body/range>=.55&&close<=low+range*.25&&validATR&&body>=A*.45;
  const buffer=validATR?A*.05:0;
- const breakBuy=close>hi+buffer&&close>open,breakSell=close<lo-buffer&&close<open;
+ const hiPrev=Math.max(...b.slice(-(p.bb+2),-2).map(x=>+x.high)),loPrev=Math.min(...b.slice(-(p.bb+2),-2).map(x=>+x.low)),pc=+b[b.length-2].close;
+ const topClose=range>0&&close>=low+range*.6,botClose=range>0&&close<=low+range*.4;
+ const breakBuy=close>hi+buffer&&close>open&&topClose&&pc<=hiPrev+buffer,breakSell=close<lo-buffer&&close<open&&botClose&&pc>=loPrev-buffer;
  const emaBuy=e9>e21&&close>e21,emaSell=e9<e21&&close<e21;
  const rsiBuy=R>=p.rb&&R<72,rsiSell=R<=p.rs&&R>28;
  const alignedBuy=t1==="صاعد"&&t4==="صاعد",alignedSell=t1==="هابط"&&t4==="هابط";
- const volOK=vol>vavg&&vavg>0,volPoint=$("useVolume").value!=="no"&&volOK,volReq=$("useVolume").value==="req",ext=validATR&&Math.abs(close-e21)>A*2.2;
+ const volOK=vol>vavg&&vavg>0,volPoint=$("useVolume").value!=="no"&&volOK,volReq=$("useVolume").value==="req",ext=validATR&&Math.abs(close-e21)>A*p.ext,huge=validATR&&range>A*p.rng;
+ const X=adx(b,14),trendOK=Number.isFinite(X.adx)&&X.adx>=p.adx,strong=Number.isFinite(X.adx)&&X.adx>=25,diBuy=X.pdi>X.mdi,diSell=X.mdi>X.pdi;
+ let sessOK=true;if(p.sess!=="all"&&tzOK(s.openTime)){const h=new Date(s.openTime).getUTCHours();sessOK=p.sess==="ov"?(h>=12&&h<17):(h>=7&&h<20)}
+ const gate=validATR&&!ext&&!huge&&trendOK&&sessOK&&(!volReq||volOK);
  const useB=$("useBreakout").value==="yes",useM=$("useMomentum").value==="yes";
  const breakoutBuy=useB&&breakBuy,breakoutSell=useB&&breakSell;
  const momentumBuy=useM&&bull,momentumSell=useM&&bear;
  const buyPrice=breakoutBuy||momentumBuy,sellPrice=breakoutSell||momentumSell;
- const buyScore=(alignedBuy?2:0)+(emaBuy?1:0)+(rsiBuy?1:0)+(buyPrice?1:0)+(volPoint?1:0)+(breakoutBuy&&momentumBuy?1:0);
- const sellScore=(alignedSell?2:0)+(emaSell?1:0)+(rsiSell?1:0)+(sellPrice?1:0)+(volPoint?1:0)+(breakoutSell&&momentumSell?1:0);
- let d=0,type="لا توجد إشارة";
- if(validATR&&alignedBuy&&emaBuy&&rsiBuy&&buyPrice&&!ext&&(!volReq||volOK)&&buyScore>=p.score&&buyScore>sellScore){
-  d=1;type=breakoutBuy?"شراء اختراق":"شراء زخم";
- }else if(validATR&&alignedSell&&emaSell&&rsiSell&&sellPrice&&!ext&&(!volReq||volOK)&&sellScore>=p.score&&sellScore>buyScore){
-  d=-1;type=breakoutSell?"بيع اختراق":"بيع زخم";
- }
- const entry=close,sl=d?entry-d*p.sl*A:null,tp1=d?entry+d*p.t1*A:null,tp2=d?entry+d*p.t2*A:null;
- const why=d
-  ?"اكتملت شروط الدخول: اتجاه H1 وH4 متوافق، EMA وRSI مؤيدان، ومحفز السعر مؤكد. الدرجة "+Math.max(buyScore,sellScore)+"/7."
-  :"شراء "+buyScore+"/7، بيع "+sellScore+"/7. "
-   +(!alignedBuy&&!alignedSell?"اتجاه H1 وH4 غير متوافق؛ تم منع الدخول. ":"")
-   +(!buyPrice&&!sellPrice?"لا يوجد اختراق أو زخم قوي؛ تم منع الدخول. ":"")
-   +(alignedBuy&&!emaBuy||alignedSell&&!emaSell?"تأكيد EMA غير مكتمل. ":"")
-   +(alignedBuy&&!rsiBuy||alignedSell&&!rsiSell?"RSI لا يؤكد الاتجاه. ":"")+(ext?"السعر بعيد عن EMA21 (دخول متأخر)؛ تم منع الدخول. ":"")+(volReq&&!volOK?"الحجم لا يؤكد. ":"")
-   +"انتظار فرصة مكتملة بدلاً من إصدار إشارة مبكرة.";
- return{s,hi,lo,R,A,e9,e21,vol,vavg,d,type,entry,sl,tp1,tp2,t1,t4,buyScore,sellScore,why,validATR};
-}
-function fmt(x,d){return x===null||x===undefined||!Number.isFinite(Number(x))?"—":Number(x).toFixed(d)}
-function render(a){
- const dg=digits($("symbol").value.toUpperCase());last=a;
- $("h1").textContent=a.t1;$("h4").textContent=a.t4;$("rsi").textContent=fmt(a.R,2);$("atr").textContent=fmt(a.A,dg);
- $("emas").textContent=fmt(a.e9,dg)+" / "+fmt(a.e21,dg);$("vol").textContent=fmt(a.vol,0)+" / "+fmt(a.vavg,1);
- $("high").textContent=fmt(a.hi,dg);$("low").textContent=fmt(a.lo,dg);
- if(a.d && a.validATR && [a.entry,a.sl,a.tp1,a.tp2].every(Number.isFinite)){
-  $("entry").textContent=fmt(a.entry,dg);$("sl").textContent=fmt(a.sl,dg);
-  $("tp1").textContent=fmt(a.tp1,dg);$("tp2").textContent=fmt(a.tp2,dg);
- }else{
-  $("entry").textContent="—";$("sl").textContent="—";
-  $("tp1").textContent="—";$("tp2").textContent="—";
- }
- $("time").textContent=new Date(a.s.openTime).toLocaleString("ar-IQ",{dateStyle:"short",timeStyle:"short"})+" · "+String(a.s.openTime);
- $("signal").textContent=a.type;$("signal").className="signalword "+(a.d>0?"buy":a.d<0?"sell":"wait");
- $("diagnosis").textContent=a.why+(a.d&&!a.validATR?" تعذر حساب مستويات الصفقة لأن قيمة ATR غير صالحة.":"");
-}
-function history(){
- let h=[];try{h=JSON.parse(localStorage.getItem("bgm4")||"[]")}catch(e){}
- $("history").innerHTML=h.length?h.map(x=>'<div class="rowitem"><span><b class="'+(x.d>0?"buy":"sell")+'">'+x.type+'</b> '+x.sym+' '+x.tf+'<br><b>'+(x.missed?'فرصة فائتة · ليست جديدة':'إشارة وقت حدوثها')+'</b><br>وقت الشمعة: '+new Date(x.time).toLocaleString("ar-IQ")+(x.detectedAt?'<br>وقت اكتشافها: '+new Date(x.detectedAt).toLocaleString("ar-IQ"):'')+'</span><span>دخول '+fmt(x.entry,digits(x.sym))+'<br>SL '+fmt(x.sl,digits(x.sym))+'<br>TP1 '+fmt(x.tp1,digits(x.sym))+'<br>TP2 '+fmt(x.tp2,digits(x.sym))+'</span></div>').join(""):'<div class="note">لا يوجد سجل.</div>';
-}
-function save(a,sym,tf,missed=false){
- let h=[];try{h=JSON.parse(localStorage.getItem("bgm4")||"[]")}catch(e){}
- h.unshift({sym,tf,d:a.d,type:a.type,time:a.s.openTime,detectedAt:Date.now(),missed,entry:a.entry,sl:a.sl,tp1:a.tp1,tp2:a.tp2});
- localStorage.setItem("bgm4",JSON.stringify(h.slice(0,100)));history();
-}
-
-function lockKey(sym,tf){return "bg_signal_lock_v2_"+sym+"_"+tf}
-function getSignalLock(sym,tf){try{return JSON.parse(localStorage.getItem(lockKey(sym,tf))||"null")}catch(e){return null}}
-function setSignalLock(sym,tf,obj){try{localStorage.setItem(lockKey(sym,tf),JSON.stringify(obj))}catch(e){}}
-function alertKey(sym,tf,time){return "bg_alert_v2_"+sym+"_"+tf+"_"+time}
-function updatePullbackState(a,sym,tf){
- const lock=getSignalLock(sym,tf);
- if(!lock||lock.pullback||String(lock.time)===String(a.s.openTime))return;
- if(new Date(a.s.openTime)<=new Date(lock.time))return;
- const touched=lock.d>0?(Number(a.s.low)<=a.e21):(Number(a.s.high)>=a.e21);
- if(touched){lock.pullback=true;lock.pullbackTime=a.s.openTime;setSignalLock(sym,tf,lock)}
-}
-function signalAllowed(a,sym,tf){
- if(!a.d)return false;
- const lock=getSignalLock(sym,tf);
- if(!lock){setSignalLock(sym,tf,{d:a.d,time:a.s.openTime,entry:a.entry,pullback:false});return true}
- if(String(lock.time)===String(a.s.openTime))return false;
- if(lock.d===a.d){
-  if(!lock.pullback||String(lock.pullbackTime)===String(a.s.openTime))return false;
-  setSignalLock(sym,tf,{d:a.d,time:a.s.openTime,entry:a.entry,pullback:false});
-  return true;
- }
- setSignalLock(sym,tf,{d:a.d,time:a.s.openTime,entry:a.entry,pullback:false});
- return true;
-}
-let newBarsAllForReplay=[];
-const LAST_SUCCESS_PREFIX="bg_last_success_v09_";
-const OFFLINE_FLAG="bg_was_offline_v09";
-function tfMillis(tf){return tf==="5m"?300000:tf==="15m"?900000:tf==="1h"?3600000:14400000;}
-function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",25000);e.onclick=()=>e.style.display="none"}
-function showFailure(e){const message=e&&e.message?e.message:String(e||"خطأ غير معروف");toast("تعذر إكمال التحليل: "+message);$("diagnosis").textContent="سبب عدم ظهور البيانات: "+message;$("status").textContent="تعذر جلب البيانات";$("status").style.color="var(--r)";}
-function notifyUser(title,body,tag){
- toast(title+" — "+body);
- if("Notification" in window && Notification.permission==="granted"){
-  try{new Notification(title,{body,tag:tag||undefined});}catch(e){
-   try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.showNotification(title,{body,tag:tag||undefined})).catch(()=>{});}catch(e2){}
-  }
- }
-}
-function signalBody(a,sym,tf,missed){
- const when=new Date(a.s.openTime).toLocaleString("ar-IQ",{dateStyle:"medium",timeStyle:"short"});
- return (missed?"فرصة فائتة - ليست إشارة جديدة. ":"إشارة جديدة وقت حدوثها. ")+sym+" "+tf.toUpperCase()+" · وقت الشمعة: "+when+
-  " · دخول "+fmt(a.entry,digits(sym))+" · SL "+fmt(a.sl,digits(sym))+" · TP1 "+fmt(a.tp1,digits(sym))+" · TP2 "+fmt(a.tp2,digits(sym));
-}
-async function replayMissedSignals(sym,tf,newBars,h1bars,h4bars,p){
- let found=0,checked=0,replayLock=getSignalLock(sym,tf);
- for(const bar of newBars){
-  const stamp=new Date(bar.openTime).getTime();
-  const ebars=newBarsAllForReplay.filter(x=>new Date(x.openTime).getTime()<=stamp);
-  const h1=h1bars.filter(x=>new Date(x.openTime).getTime()+3600000<=stamp+tfMillis(tf));
-  const h4=h4bars.filter(x=>new Date(x.openTime).getTime()+14400000<=stamp+tfMillis(tf));
-  if(ebars.length<Math.max(p.bb+3,p.rp+3,p.ap+3,p.vp+3,55)||h1.length<55||h4.length<55)continue;
-  let a;try{a=analyze(ebars,p,trend(h1),trend(h4));}catch(e){continue;}
-  checked++;
-  if(replayLock&&!replayLock.pullback&&new Date(a.s.openTime)>new Date(replayLock.time)){const tc=replayLock.d>0?(Number(a.s.low)<=a.e21):(Number(a.s.high)>=a.e21);if(tc)replayLock.pullback=true;}
-  if(!a.d||!a.validATR||![a.entry,a.sl,a.tp1,a.tp2].every(Number.isFinite))continue;
-  const k=alertKey(sym,tf,a.s.openTime);
-  if(localStorage.getItem(k))continue;
-  if(replayLock&&replayLock.d===a.d&&!replayLock.pullback)continue;
-  replayLock={d:a.d,time:a.s.openTime,pullback:false};
-  save(a,sym,tf,true);
-  try{localStorage.setItem(k,"missed")}catch(e){}
-  notifyUser("Breakout Grid · فرصة فائتة (ليست جديدة)",signalBody(a,sym,tf,true),k);
-  found++;
- }
- if(replayLock)setSignalLock(sym,tf,replayLock);return {found,checked};
-}
-window.addEventListener("offline",()=>{try{localStorage.setItem(OFFLINE_FLAG,"1")}catch(e){};$("status").textContent="انقطع الإنترنت";$("status").style.color="var(--r)";});
-window.addEventListener("online",()=>{if(running)refresh().catch(showFailure);});
-async function refresh(){
- const sym=$("symbol").value.trim().toUpperCase().replace(/[^A-Z0-9._-]/g,"");if(!sym)throw Error("أدخل رمز السوق");
- $("status").textContent="جلب البيانات…";$("status").style.color="var(--a)";
- try{
-  const tf=$("tf").value,p=settings(),[rawEntry,rawH1,rawH4]=await Promise.all([fetchBars(sym,tf),fetchBars(sym,"1h"),fetchBars(sym,"4h")]);
-  const oldEntry=await readArchive(sym,tf),oldLatest=oldEntry.length?new Date(oldEntry[oldEntry.length-1].openTime).getTime():0;
-  const lastSuccess=Number(localStorage.getItem(LAST_SUCCESS_PREFIX+sym+"_"+tf)||0);
-  const wasAway=localStorage.getItem(OFFLINE_FLAG)==="1"||(lastSuccess>0&&Date.now()-lastSuccess>Math.max(180000,tfMillis(tf)*1.5));
-  const incoming=closedBars(rawEntry);
-  const [arcEntry,arcH1,arcH4]=await Promise.all([mergeArchive(sym,tf,rawEntry),mergeArchive(sym,"1h",rawH1),mergeArchive(sym,"4h",rawH4)]);
-  const entryBars=arcEntry.bars,b1=arcH1.bars,b4=arcH4.bars;
-  updateArchiveDisplay(sym,tf,arcEntry.count,arcH1.count,arcH4.count);
-  const a=analyze(entryBars,p,trend(b1),trend(b4));render(a);
-  $("status").textContent="تم التحديث";$("status").style.color="var(--g)";
-  $("source").textContent="وصلت بيانات الشموع من مصدر مستقل. قارن الأسعار يدوياً مع MT5 عند الحاجة؛ قد تختلف الأسعار بين المزودين.";
-  const fresh=isFresh(a.s.openTime,tf);
-  if(fresh){
-   updatePullbackState(a,sym,tf);
-   const key=sym+"|"+tf+"|"+a.s.openTime;
-   const persistentAlert=alertKey(sym,tf,a.s.openTime);
-   if(a.d && a.validATR && [a.entry,a.sl,a.tp1,a.tp2].every(Number.isFinite) && key!==lastKey && !localStorage.getItem(persistentAlert) && signalAllowed(a,sym,tf)){
-    save(a,sym,tf,false);
-    try{localStorage.setItem(persistentAlert,"live")}catch(e){}
-    notifyUser("Breakout Grid · إشارة وقت حدوثها",signalBody(a,sym,tf,false),persistentAlert);
-    if(navigator.vibrate)navigator.vibrate([150,70,150]);
-    lastKey=key;
-   }
-  }else $("diagnosis").textContent="آخر شمعة قديمة (السوق مغلق أو البيانات غير حديثة)؛ لا تُعامل كإشارة حالية. "+a.why;
-  if(wasAway && oldLatest>0){
-   const latestT=new Date(a.s.openTime).getTime();
-   const missedBars=incoming.filter(x=>{const t=new Date(x.openTime).getTime();return t>oldLatest&&(t<latestT||!fresh)});
-   newBarsAllForReplay=entryBars;
-   const replay=await replayMissedSignals(sym,tf,missedBars,b1,b4,p);
-   if(replay.found>0)$("diagnosis").textContent="تم العثور على "+replay.found+" فرصة فائتة. أُرسلت مع تاريخها ووقتها، وهي ليست إشارات دخول جديدة. "+a.why;
-  }
-  try{localStorage.setItem(LAST_SUCCESS_PREFIX+sym+"_"+tf,String(Date.now()));localStorage.removeItem(OFFLINE_FLAG);}catch(e){}
- }catch(e){
-  try{
-   const sym=$("symbol").value.trim().toUpperCase(),tf=$("tf").value,p=settings();
-   const [cachedEntry,cachedH1,cachedH4]=await Promise.all([readArchive(sym,tf),readArchive(sym,"1h"),readArchive(sym,"4h")]);
-   if(cachedEntry.length>=Math.max(p.bb+3,p.rp+3,p.ap+3,p.vp+3,55)&&cachedH1.length>=55&&cachedH4.length>=55){
-    const a=analyze(cachedEntry,p,trend(cachedH1),trend(cachedH4));render(a);
-    $("status").textContent="تحليل من الأرشيف المحفوظ";$("status").style.color="var(--a)";
-    $("source").textContent="لا يوجد اتصال حالياً. النتائج محسوبة من آخر شموع محفوظة وليست أسعاراً حية.";
-    $("diagnosis").textContent=a.why+" · تنبيه: بيانات محفوظة وقديمة؛ لا تستخدمها كإشارة حالية.";
-    $("archiveCount").textContent=tf.toUpperCase()+": "+cachedEntry.length+" · H1: "+cachedH1.length+" · H4: "+cachedH4.length;
-    return;
-   }
-  }catch(cacheError){}
-  $("status").textContent="فشل التحليل";$("status").style.color="var(--r)";$("signal").textContent=e.message;$("signal").className="signalword wait";$("diagnosis").textContent="تعذر جلب البيانات ولا توجد بيانات محلية كافية: "+e.message;throw e
- }
-}
-$("refresh").onclick=()=>{toast("جارٍ الاتصال بمصدر البيانات وجلب الشموع…");refresh().catch(showFailure)};
-$("start").onclick=()=>{running=true;toast("بدأت المراقبة. جارٍ جلب البيانات الآن…");refresh().catch(showFailure);clearInterval(timer);timer=setInterval(()=>{if(running)refresh().catch(showFailure)},60000)};
-$("stop").onclick=()=>{running=false;clearInterval(timer);timer=null;$("status").textContent="متوقف";toast("تم إيقاف المراقبة.")};
-$("notify").onclick=async()=>{if(!("Notification"in window)){toast("الإشعارات غير مدعومة في هذا المتصفح.");return}try{let q=await Notification.requestPermission();toast(q==="granted"?"تم السماح بالإشعارات.":"لم يتم السماح بالإشعارات: "+q)}catch(e){showFailure(e)}};
-$("clear").onclick=()=>{localStorage.removeItem("bgm4");history()};
-
-history();
-</script></body></html>
+ const buyScore=(alignedBuy?2:0)+(emaBuy?1:0)+(rsiBuy?1:0)+(buyPrice?1:0)+(volPoint?1:0)+(breakoutBuy&&momentumBuy?1:0)+(strong&&diBuy?1:0);
+ const sellScore=(alignedSell?2:0)+(emaSell?1:0)+(rsiSell?1:0)+(sellPrice?1:0)+(volPoint?1:0)+(breakoutSell&&momentumSell?1:0)+(strong&&diSell?1:0);
+ let d=0,type="لا توجد
