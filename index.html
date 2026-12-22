@@ -24,7 +24,7 @@ input,select{width:100%;background:var(--p2);border:1px solid var(--line);color:
 .footer{text-align:center;font-size:11px;color:#77889e;padding:15px}@media(min-width:600px){.metrics,.levels{grid-template-columns:repeat(4,1fr)}}
 </style></head>
 <body><div class="toast" id="toast" role="status"></div><main>
-<div class="top"><div><div class="brand">Breakout Grid Analyzer</div><div class="sub">الإصدار 1.1 · Quality Filter · نسخة إصلاح التشغيل</div></div><div class="pill" id="status">لم يبدأ</div></div>
+<div class="top"><div><div class="brand">Breakout Grid Analyzer</div><div class="sub">الإصدار 1.2 · Quality Filter · تشخيص التشغيل</div></div><div class="pill" id="status">لم يبدأ</div></div>
 <section class="panel"><h2>السوق</h2><div class="grid">
 <div class="field"><label>رمز السوق</label><select id="symbol"><option value="XAUUSD" selected>الذهب XAUUSD</option><option value="EURUSD">EURUSD</option><option value="GBPUSD">GBPUSD</option><option value="USDJPY">USDJPY</option><option value="USDCHF">USDCHF</option><option value="USDCAD">USDCAD</option><option value="AUDUSD">AUDUSD</option><option value="NZDUSD">NZDUSD</option></select></div>
 <div class="field"><label>فريم التحليل</label><select id="tf"><option value="5m">M5</option><option value="15m" selected>M15</option><option value="1h">H1</option><option value="4h">H4</option></select></div></div>
@@ -43,7 +43,7 @@ input,select{width:100%;background:var(--p2);border:1px solid var(--line);color:
 <p class="note">فلتر الجودة يشترط توافق H1/H4 وEMA9/21 وRSI ومحفز اختراق أو زخم، مع ADX والجلسة والحجم حسب الإعدادات. هذه نسخة اختبار وليست ضماناً لجودة الصفقة.</p></section>
 <section class="panel"><h2>سجل الإشارات</h2><div id="history" class="history"><div class="note">لا يوجد سجل.</div></div><button id="clear" style="width:100%;margin-top:10px">مسح السجل</button></section>
 <section class="panel"><h2>ملاحظات</h2><p class="note">التنبيهات تعمل أثناء تشغيل الصفحة فقط. عند عودة الإنترنت تتم مراجعة الشموع التي يعيدها المصدر، لكن الإشعارات الخلفية بعد إغلاق الصفحة غير مضمونة على الهاتف. لا يوجد فلتر أخبار في هذه النسخة.</p></section>
-<div class="footer">Breakout Grid Analyzer · 1.1 · Fixed runtime</div></main>
+<div class="footer">Breakout Grid Analyzer · 1.2 · Runtime diagnostics</div></main>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -85,17 +85,4 @@ async function analyzeNow(){if(busy)return;busy=true;status("جارٍ التحل
 const t1=trend(all),h1raw=await fetchBars(symbol,"1h").catch(()=>null),h4raw=await fetchBars(symbol,"4h").catch(()=>null),tH1=h1raw?trend(closedBars(h1raw)):t1,tH4=h4raw?trend(closedBars(h4raw)):t1;
 const z=analyze(all,settings(),tH1,tH4);$("h1").textContent=tH1;$("h4").textContent=tH4;$("rsi").textContent=z.R.toFixed(1);$("atr").textContent=fmt(z.A,symbol);$("emas").textContent=fmt(z.e9,symbol)+" / "+fmt(z.e21,symbol);$("vol").textContent=Math.round(z.vol)+" / "+Math.round(z.vavg);$("high").textContent=fmt(z.hi,symbol);$("low").textContent=fmt(z.lo,symbol);$("time").textContent=new Date(z.s.openTime).toLocaleString();$("signal").textContent=z.type;$("signal").className="signalword "+(z.d===1?"buy":z.d===-1?"sell":"wait");$("diagnosis").textContent=z.why+" | شراء "+z.buyScore+"/8، بيع "+z.sellScore+"/8";$("entry").textContent=fmt(z.entry,symbol);$("sl").textContent=fmt(z.sl,symbol);$("tp1").textContent=fmt(z.tp1,symbol);$("tp2").textContent=fmt(z.tp2,symbol);$("archiveCount").textContent=tf.toUpperCase()+": "+all.length+" شمعة · H1/H4 جُلبا للتحقق";
 $("source").textContent="تم الاتصال بنجاح بمصدر BiQuote وجلب "+raw.length+" شمعة للسوق "+symbol+" / "+tf+".";
-status("متصل · تم التحليل");if(z.d){const key=symbol+"_"+tf+"_"+z.s.openTime+"_"+z.d;if(key!==lastSignalKey){lastSignalKey=key;const item={type:z.type,symbol,tf,time:z.s.openTime,entry:z.entry,sl:z.sl,tp1:z.tp1,tp2:z.tp2};addHistory(item);notifyUser(z.type+" "+symbol+" — شمعة "+new Date(z.s.openTime).toLocaleString());}}else addHistory({type:"انتظار",symbol,tf,time:z.s.openTime,entry:z.entry},false);
-}catch(e){status("فشل الاتصال/التحليل");$("source").textContent="فشل الاتصال أو التحليل: "+(e.message||String(e));$("diagnosis").textContent="لم يتم التحليل. اقرأ رسالة الخطأ أعلاه؛ قد يكون السبب API أو CORS أو نقص البيانات.";toast("فشل: "+(e.message||String(e)));}finally{busy=false;}}
-function notifyUser(msg){if("Notification"in window&&Notification.permission==="granted"){try{new Notification("Breakout Grid Analyzer",{body:msg});}catch{toast(msg,true);}}else toast(msg,true);}
-$("start").addEventListener("click",async()=>{if(running)return;running=true;status("بدء المراقبة");await analyzeNow();timer=setInterval(analyzeNow,60000);toast("بدأت المراقبة. التحليل يتكرر كل دقيقة.",true);});
-$("stop").addEventListener("click",()=>{running=false;if(timer)clearInterval(timer);timer=null;status("متوقف");toast("تم إيقاف المراقبة.");});
-$("refresh").addEventListener("click",analyzeNow);
-$("notify").addEventListener("click",async()=>{if(!("Notification"in window)){toast("هذا المتصفح لا يدعم إشعارات النظام.");return;}const p=await Notification.requestPermission();toast(p==="granted"?"تم السماح بالإشعارات.":"لم يتم السماح بالإشعارات.",p==="granted");});
-$("clear").addEventListener("click",()=>{if(confirm("هل تريد مسح سجل الإشارات؟")){localStorage.removeItem("bgm_fixed_history");renderHistory();toast("تم مسح السجل.");}});
-$("symbol").addEventListener("change",()=>{lastSignalKey="";$("signal").textContent="انتظار البيانات";});
-$("tf").addEventListener("change",()=>{lastSignalKey="";$("signal").textContent="انتظار البيانات";});
-window.addEventListener("online",()=>{toast("عاد الاتصال بالإنترنت. اضغط تحليل الآن لمراجعة أحدث البيانات.",true);if(running)analyzeNow();});
-window.addEventListener("offline",()=>{status("غير متصل");$("source").textContent="انقطع الإنترنت. البيانات القديمة تبقى محفوظة محلياً، لكن لا يمكن جلب شموع جديدة الآن.";});
-renderHistory();
-</script></body></html>
+status("متصل · تم التحليل");if(z.d){const key=symbol+"_"+tf+"_"+z.s.openTime+"_"+z.d;if(key!==lastSignalKey){lastSignalKey=key;const item={type:z.type,symbol,tf,time:z.s.openTime,entry:z.entry
