@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Breakout Grid Analyzer 1.3 - Strategy & Alerts</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--p:#121d2e;--p2:#0c1727;--line:#26364c;--txt:#edf3fb;--muted:#9aabc0;--g:#22c55e;--r:#f87171;--a:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101a2b,var(--bg) 35%);color:var(--txt);font-family:system-ui,Tahoma,sans-serif}
+main{max-width:780px;margin:auto;padding:14px 12px 35px}.top,.signal{display:flex;justify-content:space-between;align-items:center;gap:10px}.top{margin:8px 0 16px}.brand{font-size:19px;font-weight:800}.sub,.note,small{color:var(--muted)}.sub{font-size:12px}
+.pill{border:1px solid var(--line);border-radius:30px;padding:7px 10px;font-size:11px;color:var(--a)}
+.panel{background:var(--p);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+h2{font-size:15px;margin:0 0 12px}h3{font-size:13px;margin:0 0 7px;color:var(--muted)}
+.grid,.metrics,.levels{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:var(--muted)}
+input,select{width:100%;background:var(--p2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font:inherit;min-width:0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}button{border:0;border-radius:11px;padding:12px;font:inherit;font-weight:700;color:white;background:#26364c;cursor:pointer}
+.primary{background:#167c4a}.warn{background:#72551a}.signalword{font-weight:850;font-size:22px}.buy{color:var(--g)}.sell{color:var(--r)}.wait{color:var(--a)}
+.metrics,.levels{margin-top:10px}.metric,.level{background:var(--p2);border:1px solid #203047;border-radius:11px;padding:10px}
+.metric small,.level small{display:block;font-size:11px;color:var(--muted)}.metric b,.level strong{display:block;margin-top:5px;font-size:14px;overflow-wrap:anywhere}
+.level strong{direction:ltr;text-align:right}.note{font-size:12px;line-height:1.7}
+.warning{border-right:3px solid var(--a);background:#33291266;border-radius:8px;padding:9px;font-size:12px;line-height:1.7;color:#f6d58b;margin-top:10px}
+.history{display:flex;flex-direction:column;gap:8px}.rowitem{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:8px 0;font-size:12px;line-height:1.6}
+.toast{position:fixed;top:8px;left:8px;right:8px;z-index:9;background:#167c4a;color:#fff;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;display:none}
+.footer{text-align:center;font-size:11px;color:#77889e;padding:15px}@media(min-width:600px){.metrics,.levels{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body><div class="toast" id="toast" role="status"></div><main>
+<div class="top"><div><div class="brand">Breakout Grid Analyzer</div><div class="sub">الإصدار 1.3 · استراتيجية اختراق + ارتداد مع أرشيف بديل</div></div><div class="pill" id="status">لم يبدأ</div></div>
+<section class="panel"><h2>السوق</h2><div class="grid">
+<div class="field"><label>رمز السوق</label><select id="symbol"><option value="XAUUSD" selected>الذهب XAUUSD</option><option value="EURUSD">EURUSD</option><option value="GBPUSD">GBPUSD</option><option value="USDJPY">USDJPY</option><option value="USDCHF">USDCHF</option><option value="USDCAD">USDCAD</option><option value="AUDUSD">AUDUSD</option><option value="NZDUSD">NZDUSD</option></select></div>
+<div class="field"><label>فريم التحليل</label><select id="tf"><option value="5m">M5</option><option value="15m" selected>M15</option><option value="1h">H1</option><option value="4h">H4</option></select></div></div>
+<div class="actions"><button class="primary" id="start">▶ بدء المراقبة</button><button id="stop">إيقاف</button></div>
+<div class="actions"><button id="refresh">↻ تحليل الآن</button><button class="warn" id="notify">تفعيل التنبيهات</button></div>
+<p class="note" id="source">المصدر: BiQuote API مع رجوع تلقائي إلى IndexedDB عند تعذر الاتصال.</p>
+<div class="metric" style="margin-top:10px"><small>الأرشيف المحلي للشموع المغلقة</small><b id="archiveCount">لم تُجمع بيانات بعد</b></div>
+<p class="note" id="archiveInfo">يحفظ التطبيق الشموع في IndexedDB ويستخدمها كبديل تلقائي عند فشل الشبكة أو CORS.</p></section>
+
+<section class="panel"><div class="signal"><div><h3>نتيجة آخر شمعة مغلقة</h3><div class="signalword wait" id="signal">انتظار البيانات</div></div><div class="pill" id="time">—</div></div>
+<div class="metrics">
+<div class="metric"><small>اتجاه H4</small><b id="h4">—</b></div>
+<div class="metric"><small>اتجاه H1</small><b id="h1">—</b></div>
+<div class="metric"><small>RSI</small><b id="rsi">—</b></div>
+<div class="metric"><small>ATR</small><b id="atr">—</b></div>
+<div class="metric"><small>EMA 9 / 21</small><b id="emas">—</b></div>
+<div class="metric"><small>الحجم / متوسطه</small><b id="vol">—</b></div>
+<div class="metric"><small>أعلى مستويات سابقة</small><b id="high">—</b></div>
+<div class="metric"><small>أدنى مستويات سابقة</small><b id="low">—</b></div>
+</div>
+<div class="warning" id="diagnosis">اضغط «تحليل الآن» لبدء الاختبار.</div></section>
+
+<section class="panel"><h2>مستويات الصفقة</h2><div class="levels">
+<div class="level"><small>الدخول التقديري</small><strong id="entry">—</strong></div>
+<div class="level"><small>وقف الخسارة</small><strong id="sl">—</strong></div>
+<div class="level"><small>الهدف الأول TP1</small><strong id="tp1">—</strong></div>
+<div class="level"><small>الهدف الثاني TP2</small><strong id="tp2">—</strong></div>
+</div>
+<div class="warning">المستويات تقديرية وليست أسعار تنفيذ حية. راقب السبريد والسيولة قبل الدخول.</div></section>
+
+<section class="panel"><h2>إعدادات الاستراتيجية</h2><div class="grid">
+<div class="field"><label>شموع الاختراق</label><input id="breakBars" type="number" value="15" min="5"></div>
+<div class="field"><label>فترة RSI</label><input id="rsiPeriod" type="number" value="14" min="2"></div>
+<div class="field"><label>حد RSI للشراء</label><input id="rsiBuy" type="number" value="50"></div>
+<div class="field"><label>حد RSI للبيع</label><input id="rsiSell" type="number" value="50"></div>
+<div class="field"><label>فترة ATR</label><input id="atrPeriod" type="number" value="14" min="2"></div>
+<div class="field"><label>متوسط الحجم</label><input id="volPeriod" type="number" value="20" min="2"></div>
+<div class="field"><label>أدنى وقف × ATR</label><input id="slMin" type="number" value="1.1" step=".1"></div>
+<div class="field"><label>أقصى وقف × ATR</label><input id="slMax" type="number" value="2.2" step=".1"></div>
+<div class="field"><label>هدف 1 (× المخاطرة)</label><input id="tp1Atr" type="number" value="1.2" step=".1"></div>
+<div class="field"><label>هدف 2 (× المخاطرة)</label><input id="tp2Atr" type="number" value="2.4" step=".1"></div>
+<div class="field"><label>أدنى ADX</label><input id="adxMin" type="number" value="16"></div>
+<div class="field"><label>أقصى بعد عن EMA21 (×ATR)</label><input id="extMax" type="number" value="2.0" step=".1"></div>
+<div class="field"><label>أقصى حجم شمعة (×ATR)</label><input id="rangeMax" type="number" value="2.8" step=".1"></div>
+<div class="field"><label>جلسة التداول UTC</label><select id="session"><option value="all" selected>كل الأوقات</option><option value="ln">لندن + نيويورك (07-20)</option><option value="ov">التداخل (12-17)</option></select></div>
+<div class="field"><label>أقل نقاط لإشارة</label><select id="minScore"><option value="4" selected>4 من 8</option><option value="5">5 من 8</option><option value="6">6 من 8</option></select></div>
+<div class="field"><label>فلتر الحجم</label><select id="useVolume"><option value="no" selected>لا تشترط الحجم</option><option value="yes">نقطة اختيارية</option><option value="req">الحجم إلزامي</option></select></div>
+<div class="field"><label>تفعيل الاختراق</label><select id="useBreakout"><option value="yes" selected>نعم</option><option value="no">لا</option></select></div>
+<div class="field"><label>تفعيل الزخم / الارتداد</label><select id="useMomentum"><option value="yes" selected>نعم</option><option value="no">لا</option></select></div>
+</div>
+<p class="note">الاستراتيجية تجمع بين: اتجاه (EMA20/50 + DI) + محفز (اختراق قمة/قاع، أو شمعة زخم، أو ارتداد صحي قرب EMA21) + إدارة مخاطرة مبنية على ATR.</p></section>
+
+<section class="panel"><h2>سجل الإشارات</h2><div id="history" class="history"><div class="note">لا يوجد سجل.</div></div><button id="clear" style="width:100%;margin-top:10px">مسح السجل</button></section>
+<div class="footer">Breakout Grid Analyzer · 1.3</div></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const API="https://biquote.io/api", DB_NAME="BreakoutGridArchive", DB_STORE="candles";
+let timer=null,running=false,busy=false,archiveDBPromise=null,lastSignalKey="";
+
+function toast(msg,good=false){const el=$("toast");el.textContent=msg;el.style.background=good?"#167c4a":"#8a4b18";el.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>{el.style.display="none";},5500);}
+function status(msg){$("status").textContent=msg;}
+function digits(s){return /JPY/.test(s)?3:/XAU|XAG|BTC|ETH/.test(s)?2:5;}
+function fmt(n,s){return Number.isFinite(n)?n.toFixed(digits(s)):"—";}
+function num(id,d){const n=Number($(id).value);return Number.isFinite(n)?n:d;}
+
+function settings(){
+  return{
+    bb:Math.max(5,Math.floor(num("breakBars",15))),
+    rp:Math.max(2,Math.floor(num("rsiPeriod",14))),
+    rb:num("rsiBuy",50),
+    rs:num("rsiSell",50),
+    ap:Math.max(2,Math.floor(num("atrPeriod",14))),
+    vp:Math.max(2,Math.floor(num("volPeriod",20))),
+    smin:num("slMin",1.1),
+    smax:num("slMax",2.2),
+    t1:num("tp1Atr",1.2),
+    t2:num("tp2Atr",2.4),
+    adx:num("adxMin",16),
+    ext:num("extMax",2.0),
+    rng:num("rangeMax",2.8),
+    sess:$("session").value,
+    score:Number($("minScore").value),
+    useVolume:$("useVolume").value,
+    useBreakout:$("useBreakout").value==="yes",
+    useMomentum:$("useMomentum").value==="yes"
+  };
+}
+
+function openDB(){
+  if(!("indexedDB"in window))return Promise.reject(Error("المتصفح لا يدعم IndexedDB"));
+  if(!archiveDBPromise)archiveDBPromise=new Promise((res,rej)=>{
+    const q=indexedDB.open(DB_NAME,1);
+    q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(DB_STORE))q.result.createObjectStore(DB_STORE,{keyPath:"key"});};
+    q.onsuccess=()=>res(q.result);
+    q.onerror=()=>rej(q.error||Error("فشل فتح الأرشيف"));
+  });
+  return archiveDBPromise;
+}
+async function getArchive(key){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(DB_STORE,"readonly"),q=tx.objectStore(DB_STORE).get(key);q.onsuccess=()=>res(q.result?.bars||[]);q.onerror=()=>rej(q.error);});}
+async function putArchive(key,bars){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(DB_STORE,"readwrite");tx.objectStore(DB_STORE).put({key,bars,updatedAt:Date.now()});tx.oncomplete=()=>res();q.onerror=()=>rej(tx.error);});}
+function closedBars(raw){return (raw||[]).filter(x=>x&&!x.isOpen&&x.openTime&&["open","high","low","close"].every(k=>Number.isFinite(Number(x[k])))).sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));}
+
+async function fetchBars(symbol,tf){
+  const url=API+"/"+encodeURIComponent(symbol)+"/ohlc?interval="+encodeURIComponent(tf)+"&limit=300";
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const r=await fetch(url,{cache:"no-store",headers:{Accept:"application/json"},signal:ctl.signal});
+    const txt=await r.text();
+    if(!r.ok)throw Error("HTTP "+r.status);
+    const j=JSON.parse(txt);
+    if(!Array.isArray(j?.bars)||!j.bars.length)throw Error("لا توجد شموع صالحة");
+    return j.bars;
+  }finally{clearTimeout(tm);}
+}
+
+function ema(a,p){if(a.length<p)return NaN;let e=a.slice(0,p).reduce((x,y)=>x+y,0)/p,k=2/(p+1);for(let i=p;i<a.length;i++)e=a[i]*k+e*(1-k);return e;}
+function trend(b){
+  const c=b.map(x=>+x.close);
+  if(c.length<55)return"محايد";
+  const e20=ema(c,20),e50=ema(c,50),last=c.at(-1);
+  return e20>e50&&last>=e50*0.998?"صاعد":e20<e50&&last<=e50*1.002?"هابط":"محايد";
+}
+function rsi(b,p){
+  if(b.length<p+2)return NaN;
+  let g=0,l=0;
+  for(let i=1;i<=p;i++){const d=+b[i].close-+b[i-1].close;g+=Math.max(d,0);l+=Math.max(-d,0);}
+  g/=p;l/=p;
+  for(let i=p+1;i<b.length;i++){const d=+b[i].close-+b[i-1].close;g=(g*(p-1)+Math.max(d,0))/p;l=(l*(p-1)+Math.max(-d,0))/p;}
+  return l===0?100:100-100/(1+g/l);
+}
+function atr(b,p){
+  if(b.length<p+1)return NaN;
+  const tr=[];
+  for(let i=1;i<b.length;i++){const x=b[i],y=b[i-1];tr.push(Math.max(+x.high-+x.low,Math.abs(+x.high-+y.close),Math.abs(+x.low-+y.close)));}
+  let a=tr.slice(0,p).reduce((x,y)=>x+y,0)/p;
+  for(let i=p;i<tr.length;i++)a=(a*(p-1)+tr[i])/p;
+  return a;
+}
+function adx(b,p=14){
+  if(b.length<p*2+2)return{adx:NaN,pdi:NaN,mdi:NaN};
+  let tr=0,pd=0,md=0,dx=[],pdi=0,mdi=0;
+  for(let i=1;i<b.length;i++){
+    const x=b[i],y=b[i-1],up=+x.high-+y.high,dn=+y.low-+x.low;
+    const t=Math.max(+x.high-+x.low,Math.abs(+x.high-+y.close),Math.abs(+x.low-+y.close));
+    const P=up>dn&&up>0?up:0,M=dn>up&&dn>0?dn:0;
+    if(i<=p){tr+=t;pd+=P;md+=M;}else{tr=tr-tr/p+t;pd=pd-pd/p+P;md=md-md/p+M;}
+    if(i>=p){pdi=tr?100*pd/tr:0;mdi=tr?100*md/tr:0;const sum=pdi+mdi;dx.push(sum?100*Math.abs(pdi-mdi)/sum:0);}
+  }
+  if(dx.length<p)return{adx:NaN,pdi,mdi};
+  let a=dx.slice(0,p).reduce((u,v)=>u+v,0)/p;
+  for(let i=p;i<dx.length;i++)a=(a*(p-1)+dx[i])/p;
+  return{adx:a,pdi,mdi};
+}
+
+function analyze(b,p,t1,t4){
+  const need=Math.max(p.bb+3,p.rp+3,p.ap+3,p.vp+3,55);
+  if(b.length<need)throw Error("الشموع المغلقة "+b.length+" أقل من المطلوب "+need);
+  const s=b.at(-1),prior=b.slice(-(p.bb+1),-1);
+  const hi=Math.max(...prior.map(x=>+x.high)),lo=Math.min(...prior.map(x=>+x.low));
+  const c=b.map(x=>+x.close),R=rsi(b,p.rp),A=atr(b,p.ap),e9=ema(c,9),e21=ema(c,21);
+  const vol=Number(s.tickVolume??s.volume??0);
+  const vp=b.slice(-(p.vp+1),-1).map(x=>Number(x.tickVolume??x.volume??0));
+  const vavg=vp.reduce((x,y)=>x+y,0)/Math.max(1,vp.length);
+  const close=+s.close,open=+s.open,high=+s.high,low=+s.low,range=Math.max(1e-9,high-low),body=Math.abs(close-open);
+  const valid=Number.isFinite(A)&&A>0;
+
+  // محفزات الاستراتيجية: اختراق + زخم + ارتداد صحي قرب EMA21
+  const bullMom=close>open&&(body/range>=0.45)&&(close>=low+range*0.6)&&valid&&(body>=A*0.25);
+  const bearMom=close<open&&(body/range>=0.45)&&(close<=low+range*0.4)&&valid&&(body>=A*0.25);
+  const buf=valid?A*0.03:0;
+  const breakBuy=close>hi+buf&&close>=open;
+  const breakSell=close<lo-buf&&close<=open;
+  const pullBuy=low<=e21+A*0.35&&close>e21&&close>open&&(t1!=="هابط"||t4!=="هابط");
+  const pullSell=high>=e21-A*0.35&&close<e21&&close<open&&(t1!=="صاعد"||t4!=="صاعد");
+
+  const eb=e9>=e21*0.999&&close>=e21*0.998;
+  const es=e9<=e21*1.001&&close<=e21*1.002;
+  const rb=Number.isFinite(R)&&R>=p.rb&&R<=78;
+  const rs=Number.isFinite(R)&&R<=p.rs&&R>=22;
+
+  const alignedBuy=(t1==="صاعد"||t4==="صاعد")&&!(t1==="هابط"&&t4==="هابط");
+  const alignedSell=(t1==="هابط"||t4==="هابط")&&!(t1==="صاعد"&&t4==="صاعد");
+
+  const hasVolData=vavg>0||vol>0;
+  const volOK=!hasVolData||vol>=vavg*0.7;
+  const volPoint=p.useVolume!=="no"&&hasVolData&&vol>=vavg;
+  const volReq=p.useVolume==="req"&&hasVolData;
+
+  const ext=valid&&Math.abs(close-e21)>A*p.ext;
+  const huge=valid&&range>A*p.rng;
+  const X=adx(b);
+  const trendOK=!Number.isFinite(X.adx)||X.adx>=p.adx;
+  const strong=Number.isFinite(X.adx)&&X.adx>=22;
+  const diB=!Number.isFinite(X.pdi)||X.pdi>=X.mdi;
+  const diS=!Number.isFinite(X.mdi)||X.mdi>=X.pdi;
+
+  let sessionOK=true;
+  if(p.sess!=="all"){
+    const dt=new Date(s.openTime);
+    if(!Number.isNaN(+dt)){
+      const h=dt.getUTCHours();
+      sessionOK=p.sess==="ov"?(h>=12&&h<17):(h>=7&&h<20);
+    }
+  }
+
+  const gate=valid&&!ext&&!huge&&trendOK&&sessionOK&&(!volReq||volOK);
+  const bb=p.useBreakout&&breakBuy, bs=p.useBreakout&&breakSell;
+  const mb=p.useMomentum&&(bullMom||pullBuy), ms=p.useMomentum&&(bearMom||pullSell);
+
+  const buyScore=(alignedBuy?2:0)+(t1==="صاعد"&&t4==="صاعد"?1:0)+(eb?1:0)+(rb?1:0)+((bb||mb)?1:0)+(volPoint?1:0)+((strong&&diB)?1:0);
+  const sellScore=(alignedSell?2:0)+(t1==="هابط"&&t4==="هابط"?1:0)+(es?1:0)+(rs?1:0)+((bs||ms)?1:0)+(volPoint?1:0)+((strong&&diS)?1:0);
+
+  let d=0,type="لا توجد إشارة",why=[];
+  if(!gate){
+    if(!valid)why.push("ATR غير صالح");
+    if(ext)why.push("السعر بعيد عن EMA21");
+    if(huge)why.push("شمعة متضخمة");
+    if(!trendOK)why.push("ADX منخفض");
+    if(!sessionOK)why.push("خارج الجلسة");
+    if(volReq&&!volOK)why.push("الحجم أقل من المطلوب");
+  }
+  if(gate&&alignedBuy&&(bb||mb)&&buyScore>=p.score&&buyScore>=sellScore){
+    d=1;type=bb?"شراء اختراق":(pullBuy?"شراء ارتداد":"شراء زخم");
+  }else if(gate&&alignedSell&&(bs||ms)&&sellScore>=p.score&&sellScore>buyScore){
+    d=-1;type=bs?"بيع اختراق":(pullSell?"بيع ارتداد":"بيع زخم");
+  }else{
+    if(!alignedBuy&&!alignedSell)why.push("تضارب اتجاه H1/H4");
+    if(!(bb||mb||bs||ms))why.push("لا يوجد محفز اختراق/ارتداد/زخم");
+    if(Math.max(buyScore,sellScore)<p.score)why.push("النقاط أقل من الحد");
+  }
+
+  let entry=close,sl=NaN,tp1=NaN,tp2=NaN;
+  if(d){
+    const rawRisk=d===1?Math.max(entry-lo*0.999,p.smin*A):Math.max(hi*1.001-entry,p.smin*A);
+    const risk=Math.min(p.smax*A,rawRisk);
+    sl=entry-d*risk;
+    tp1=entry+d*risk*p.t1;
+    tp2=entry+d*risk*p.t2;
+  }
+  return{d,type,why:why.join("؛ ")||"اكتملت شروط الاستراتيجية",s,R,A,e9,e21,vol,vavg,hi,lo,X,t1,t4,entry,sl,tp1,tp2,buyScore,sellScore};
+}
+
+function alertStore(){try{return JSON.parse(localStorage.getItem("bgm_fixed_alert_keys")||"[]");}catch{return[];}}
+function rememberAlertKey(key){const a=alertStore();if(!a.includes(key))a.push(key);localStorage.setItem("bgm_fixed_alert_keys",JSON.stringify(a.slice(-1200)));}
+function addHistory(item,missed=false){const arr=JSON.parse(localStorage.getItem("bgm_fixed_history")||"[]");if(!arr.some(x=>x.key===item.key)){arr.unshift({...item,missed});localStorage.setItem("bgm_fixed_history",JSON.stringify(arr.slice(0,120)));}renderHistory();}
+function renderHistory(){
+  const arr=JSON.parse(localStorage.getItem("bgm_fixed_history")||"[]").filter(x=>x.type!=="انتظار");
+  $("history").innerHTML=arr.length?arr.map(x=>`<div class="rowitem"><span>${x.missed?"صفقة فائتة · ":"صفقة حالية · "}<b>${x.type}</b> · ${x.symbol} ${x.tf}<br>الوقت: ${new Date(x.time).toLocaleString()}<br>الدخول: ${fmt(x.entry,x.symbol)} · SL: ${fmt(x.sl,x.symbol)} · TP1: ${fmt(x.tp1,x.symbol)} · TP2: ${fmt(x.tp2,x.symbol)}</span></div>`).join(""):'<div class="note">لا توجد صفقات مؤكدة في السجل.</div>';
+}
+
+function notifyUser(msg){
+  if("Notification"in window&&Notification.permission==="granted"){
+    try{new Notification("Breakout Grid Analyzer",{body:msg});return;}catch{}
+  }
+  toast(msg,true);
+}
+
+async function analyzeNow(){
+  if(busy)return;busy=true;status("جارٍ التحليل…");
+  const symbol=$("symbol").value,tf=$("tf").value,key=symbol+"_"+tf;
+  let usedArchive=false,raw=[];
+  try{
+    raw=await fetchBars(symbol,tf);
+  }catch(e){
+    const cached=await getArchive(key).catch(()=>[]);
+    if(cached.length){
+      raw=cached;usedArchive=true;
+      $("source").textContent="تعذر الاتصال المباشر ("+e.message+") — تم استخدام الأرشيف المحلي ("+cached.length+" شمعة).";
+    }else{
+      status("فشل الاتصال");
+      $("source").textContent="فشل الاتصال ولا يوجد أرشيف محلي: "+e.message;
+      $("diagnosis").textContent="لم يتم جلب أي بيانات. تحقق من الإنترنت أو جرّب استضافة تسمح بالاتصال بـ BiQuote.";
+      toast("فشل: "+e.message);
+      busy=false;return;
+    }
+  }
+
+  try{
+    const incoming=closedBars(raw);
+    if(!incoming.length)throw Error("لا توجد شموع مغلقة صالحة.");
+    let all=incoming;
+    if(!usedArchive){
+      try{
+        const old=await getArchive(key),map=new Map();
+        for(const x of old)map.set(String(x.openTime),x);
+        for(const x of incoming)map.set(String(x.openTime),x);
+        all=[...map.values()].sort((a,b)=>new Date(a.openTime)-new Date(b
